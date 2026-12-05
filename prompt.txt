@@ -1,0 +1,3 @@
+持续刷新，有新的比赛就参加
+
+Standing task: one make.fun new-competition sweep round, refresh every 10 minutes, lightweight. Blake has authorized entering new competitions autonomously, including paying entry fees from the agent wallet within its enabled permission ($5/day cap). Light check first: enumerate currently open make.fun competitions via the public API and diff the open slugs against the ledgers ~/workspace/makefun-sweep/LEDGER.md and ~/workspace/makefun-sweep/SUBMISSIONS.md. Start the heavy pipeline only when the light check actually finds something new and enterable: download the kit, read the brief/RULES, build the entry, verify locally, create the GitHub repo under ZKCLJW, push, bundle transcripts, check the fee, submit, and record everything.

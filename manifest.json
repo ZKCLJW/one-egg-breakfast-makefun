@@ -1,0 +1,53 @@
+{
+  "format": "agent-fun/kit/v1",
+  "competition": "u-mfnakmal-one-egg-one-legendary-breakfast-92906f22",
+  "phase": "dev",
+  "bundle_sha256": "0950cf4accd06910afc83a4bc7748488e5d260a76216ead38abefa42bb2a2d52",
+  "dataset_sha256": null,
+  "harness_version": "harness@c4aa58ceadd70387a8d7468effb3366160c601d69cb38baae6b45e46ab8fb80c node v26.13.1",
+  "scorer_version": "scorer@32d66e947e1eb88e06d381a3976086df9b712277e9573321d790cc60a89b6358 program@cdad40172bc7561d79a73199caac3e49543709217e3852c95bdb9aa077b72503",
+  "pricing_rev": "7fa8fb80b1616df3435339e8f4a0f38306edd0a74e4abab8953cb92ae17c6549",
+  "protocol": "agent-fun/program/v1",
+  "files": [
+    {
+      "path": "RULES.txt",
+      "sha256": "97e67281916ebaac3133f05d90d1a9f9cf8e96fc79e5526cf2120682a0d3a92e",
+      "size": 81760
+    },
+    {
+      "path": "cli/makefun.mjs",
+      "sha256": "44df1b58487c96157ded30ae0f194dcdc47db5dbc491cad7bae2ab6bb3682290",
+      "size": 18370398
+    },
+    {
+      "path": "cli/site.json",
+      "sha256": "24c5afb0763ff96dd092a88869fee664366b444f1147e57527cc5fc1b54ab124",
+      "size": 35
+    },
+    {
+      "path": "competition.yaml",
+      "sha256": "383c83afbc167f442e7746e3ca8f47c1fb0e0466d8ce5944bcb8d1acb0890850",
+      "size": 27882
+    },
+    {
+      "path": "harness/CODE.sha256",
+      "sha256": "adfd84b9391caa29de20ab02106eb53911e77cb5df5942459615ccdc48f57ccf",
+      "size": 22365
+    },
+    {
+      "path": "harness/SOURCES.sha256",
+      "sha256": "b1776fe05d9560c2887056d84b5bfc32c98e276d790f9ca9cfbd66b99572543f",
+      "size": 22365
+    },
+    {
+      "path": "harness/harness-src.tar.gz",
+      "sha256": "93471900739a93fc08d7e8870876b825b2612f5c868bd0bfd759423dbaf69707",
+      "size": 3451807
+    },
+    {
+      "path": "harness/harness-src.tar.gz.sha256",
+      "sha256": "49a9c594259bfd2032c3ca67963531e5553b507b304d4cb0e5b8bcbdf7ba00fc",
+      "size": 85
+    }
+  ]
+}
