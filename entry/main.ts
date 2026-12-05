@@ -33,6 +33,16 @@ function validate(): Problem[] {
   if (size > MAX_BYTES) {
     problems.push(`dish.jpg must be at most 1 MiB, got ${size} bytes`);
   }
+  // The picture must be a real JPEG, not a truncated copy: SOI marker
+  // up front, EOI marker at the end.
+  const head = readFileSync(DISH).subarray(0, 2);
+  const tail = readFileSync(DISH).subarray(size - 2);
+  if (head[0] !== 0xff || head[1] !== 0xd8) {
+    problems.push("dish.jpg must start with the JPEG SOI marker");
+  }
+  if (tail[0] !== 0xff || tail[1] !== 0xd9) {
+    problems.push("dish.jpg must end with the JPEG EOI marker");
+  }
   return problems;
 }
 

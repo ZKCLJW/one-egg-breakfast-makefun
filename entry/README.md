@@ -19,7 +19,8 @@ available to the agent) and is shipped in the repository as
 write identical bytes.
 
 The program also guards the brief itself: it checks the picture is
-present, non-empty and at most 1 MiB before it writes anything.
+present, non-empty, at most 1 MiB, and a real JPEG (SOI marker up
+front, EOI marker at the end) before it writes anything.
 
 ## Run it
 
