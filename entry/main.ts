@@ -1,69 +1,85 @@
 // One Egg, One Legendary Breakfast — entry program.
 //
-// Writes one picture of the finished dish to /output/entry.png (or to
-// the directory $MAKEFUN_OUTPUT_DIR names). Node standard library
-// only, no network, same bytes on every run.
-//
-// The dish: one sunny-side-up egg on golden sourdough toast, with
-// halved cherry tomatoes, avocado slices and chopped chives — one egg
-// stretched by plain kitchen ingredients into a plate worth eating.
-// The program ships the picture in the repository (dish.jpg) and
-// copies it to the output path, so both runs write identical bytes.
-import { copyFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
+// The dish photograph ships in this repository as dish.jpg (1024x683 JPEG).
+// This program validates that photograph against the competition gate
+// (a whole JPEG, at most 1 MiB) and writes it to the entry path the
+// sandbox expects: $MAKEFUN_OUTPUT_DIR/entry.png, or /output/entry.png
+// when no output directory is given. After writing, it reads the file
+// back and byte-compares it against the source so a truncated or
+// corrupted write fails loudly instead of entering a broken image.
+
+import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const DISH = join(dirname(fileURLToPath(import.meta.url)), "dish.jpg");
-const MAX_BYTES = 1048576;
+const MAX_BYTES = 1_048_576; // 1 MiB gate cap
+const JPEG_SOI = [0xff, 0xd8]; // JPEG start-of-image marker
+const JPEG_EOI = [0xff, 0xd9]; // JPEG end-of-image marker
 
-type Problem = string;
+function fail(message: string): never {
+  throw new Error(`one-egg entry: ${message}`);
+}
 
-function validate(): Problem[] {
-  const problems: Problem[] = [];
-  let size = 0;
+function jpegDimensions(dish: Buffer): { width: number; height: number } {
+  // Walk the JPEG marker segments looking for a start-of-frame marker
+  // (SOF0/SOF1/SOF2), which carries the frame's height and width.
+  let offset = 2; // skip the SOI marker
+  while (offset + 9 <= dish.length) {
+    if (dish[offset] !== 0xff) fail("dish photograph has a corrupt marker layout");
+    const marker = dish[offset + 1];
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      const height = dish.readUInt16BE(offset + 5);
+      const width = dish.readUInt16BE(offset + 7);
+      return { width, height };
+    }
+    const segmentLength = dish.readUInt16BE(offset + 2);
+    if (segmentLength < 2) fail("dish photograph has a corrupt segment length");
+    offset += 2 + segmentLength;
+  }
+  fail("dish photograph has no start-of-frame marker (not a whole JPEG)");
+}
+
+function loadDish(): Buffer {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const dishPath = join(here, "dish.jpg");
+  let dish: Buffer;
   try {
-    size = statSync(DISH).size;
+    dish = readFileSync(dishPath);
   } catch {
-    problems.push("dish.jpg is missing from the repository");
-    return problems;
+    fail(`dish photograph not found at ${dishPath}`);
   }
-  if (size === 0) {
-    problems.push("dish.jpg must not be empty");
+  if (dish.length === 0) fail("dish photograph is empty");
+  if (dish.length > MAX_BYTES) {
+    fail(`dish photograph is ${dish.length} bytes, over the 1 MiB gate cap`);
   }
-  if (size > MAX_BYTES) {
-    problems.push(`dish.jpg must be at most 1 MiB, got ${size} bytes`);
+  if (dish[0] !== JPEG_SOI[0] || dish[1] !== JPEG_SOI[1]) {
+    fail("dish photograph does not start with the JPEG SOI marker");
   }
-  // The picture must be a real JPEG, not a truncated copy: SOI marker
-  // up front, EOI marker at the end.
-  const head = readFileSync(DISH).subarray(0, 2);
-  const tail = readFileSync(DISH).subarray(size - 2);
-  if (head[0] !== 0xff || head[1] !== 0xd8) {
-    problems.push("dish.jpg must start with the JPEG SOI marker");
+  const tail = dish.subarray(dish.length - 2);
+  if (tail[0] !== JPEG_EOI[0] || tail[1] !== JPEG_EOI[1]) {
+    fail("dish photograph does not end with the JPEG EOI marker (truncated?)");
   }
-  if (tail[0] !== 0xff || tail[1] !== 0xd9) {
-    problems.push("dish.jpg must end with the JPEG EOI marker");
+  const { width, height } = jpegDimensions(dish);
+  if (width > 1024 || height > 1024) {
+    fail(`dish photograph is ${width}x${height}, over the 1024x1024 gate cap`);
   }
-  return problems;
+  return dish;
 }
 
 function main(): void {
-  const problems = validate();
-  if (problems.length > 0) {
-    throw new Error(`invalid entry: ${problems.join("; ")}`);
-  }
+  const dish = loadDish();
   const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
   mkdirSync(outDir, { recursive: true });
   const outPath = join(outDir, "entry.png");
-  copyFileSync(DISH, outPath);
-  // Round-trip check: what landed on disk must be exactly the dish
-  // picture — a partial copy must fail loudly here rather than ship a
-  // truncated image to the judge.
-  const onDisk = readFileSync(outPath);
-  const shipped = readFileSync(DISH);
-  if (!onDisk.equals(shipped)) {
-    throw new Error("entry.png on disk differs from the shipped dish picture");
+  writeFileSync(outPath, dish);
+
+  const written = readFileSync(outPath);
+  if (!written.equals(dish)) {
+    fail(`round-trip mismatch: wrote ${written.length} bytes, source is ${dish.length}`);
   }
-  console.log(`wrote entry.png (${statSync(outPath).size} bytes)`);
+  const digest = createHash("sha256").update(written).digest("hex");
+  console.log(`wrote ${outPath} (${written.length} bytes, sha256 ${digest}, verified byte-identical to dish.jpg)`);
 }
 
 main();
